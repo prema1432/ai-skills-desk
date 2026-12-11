@@ -32,7 +32,7 @@ function Desk() {
   const params = useParams();
   const navigate = useNavigate();
   const siteId = sites.some((item) => item.id === params.siteId) ? params.siteId : "main";
-  const [commits, setCommits] = useState({ main: "", stage: "" });
+  const [commits, setCommits] = useState({ main: "", stage: "", tagsMatch: true });
   const [pages, setPages] = useState([]);
   const pageSlug = params.pageSlug || "home";
   const [deployedAt, setDeployedAt] = useState("");
@@ -98,6 +98,23 @@ function Desk() {
     updatePage(rows.map((tag) => (tag.name === name ? { ...tag, url: url.toString() } : tag)));
   }
 
+  async function promote() {
+    setBusy(true);
+    setStatus("Deploying stage tags to production…");
+    try {
+      const response = await fetch("/api/promote", { method: "POST" });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.error || "Deploy failed");
+      setLastCommit(data.commit);
+      setCommits((current) => ({ ...current, tagsMatch: true, main: data.commit }));
+      setStatus(`Production is up to date at ${data.commit}.`);
+    } catch (error) {
+      setStatus(String(error.message || error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function deploy(branch) {
     setBusy(true);
     setStatus(`Deploying ${branch}…`);
@@ -150,6 +167,15 @@ function Desk() {
           {site.label} only · commit {commits[site.branch] || "…"} · last deployment {ist(deployedAt)}
           {lastCommit ? ` · deployed ${lastCommit.slice(0, 7)}` : ""}
         </p>
+      )}
+      {pageSlug === "home" && (
+        <section className="sync">
+          <h2>Stage to production</h2>
+          <p>{commits.tagsMatch ? "Up to date. Production has the same tags as stage." : `Not up to date. Production ${commits.main || "…"} and stage ${commits.stage || "…"} differ.`}</p>
+          <button type="button" className="deploy" disabled={busy || commits.tagsMatch} onClick={promote}>
+            {commits.tagsMatch ? "Up to date" : "Deploy stage to production"}
+          </button>
+        </section>
       )}
       {!page && <section className="empty">Select a site, then a page.</section>}
       {page && (
