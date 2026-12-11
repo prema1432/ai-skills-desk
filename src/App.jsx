@@ -98,16 +98,23 @@ export default function App() {
 
   return (
     <div className="app">
-      <header>
-        <h1>AI Skills desk</h1>
-        <p>main {commits.main || "…"} · stage {commits.stage || "…"}</p>
+      <header className="top">
+        <div>
+          <p className="eyebrow">Tag desk</p>
+          <h1>AI Skills</h1>
+        </div>
+        <div className="commits">
+          <span>main <code>{commits.main || "…"}</code></span>
+          <span>stage <code>{commits.stage || "…"}</code></span>
+        </div>
       </header>
       <div className="cards">
         {sites.map((item) => (
           <button key={item.id} type="button" className={item.id === siteId ? "card on" : "card"} onClick={() => openSite(item)}>
+            <span className="eyebrow">{item.id}</span>
             <strong>{item.label}</strong>
-            <span>{item.url.replace("https://", "")}</span>
-            <span>Commit {commits[item.branch] || "…"}</span>
+            <span className="host">{item.url.replace("https://", "")}</span>
+            <span className="sha">{commits[item.branch] || "…"}</span>
           </button>
         ))}
       </div>
@@ -122,8 +129,8 @@ export default function App() {
           {pages.map((item) => (
             <button key={item.slug} type="button" className={item.slug === pageSlug ? "card on" : "card"} onClick={() => setPageSlug(item.slug)}>
               <strong>{item.title}</strong>
-              <span>{item.path}</span>
-              <span>{item.tags.length} tags</span>
+              <span className="host">{item.path}</span>
+              <span className="sha">{item.tags.length} tags</span>
             </button>
           ))}
         </div>
@@ -140,9 +147,9 @@ export default function App() {
                 <tr key={tag.name}>
                   <td>{tag.name}</td>
                   <td><code>{tag.url}</code></td>
-                  <td>
-                    <button type="button" onClick={() => driftTag(tag.name)}>Drift</button>
-                    <button type="button" onClick={() => updatePage(rows.filter((row) => row.name !== tag.name))}>Drop</button>
+                  <td className="actions">
+                    <button type="button" className="ghost" onClick={() => driftTag(tag.name)}>Drift</button>
+                    <button type="button" className="danger" onClick={() => updatePage(rows.filter((row) => row.name !== tag.name))}>Drop</button>
                   </td>
                 </tr>
               ))}
@@ -152,7 +159,7 @@ export default function App() {
             <select value={selected} onChange={(event) => setTagName(event.target.value)}>
               {choices.map((tag) => <option key={tag.name} value={tag.name}>{tag.name}</option>)}
             </select>
-            <button type="button" onClick={addTag} disabled={!selected}>Add tag</button>
+            <button type="button" className="primary" onClick={addTag} disabled={!selected}>Add tag</button>
           </div>
           <div className="add">
             <button type="button" className="deploy" disabled={busy} onClick={() => deploy("main")}>Deploy main</button>
