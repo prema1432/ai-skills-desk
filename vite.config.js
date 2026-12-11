@@ -73,7 +73,8 @@ function deskPlugin() {
           writeFileSync(resolve(site, "public/robots.txt"), robots(origin, body.pages));
           await run("git", ["add", "public/config.json", "public/sitemap.xml", "public/robots.txt"]);
           await run("git", ["-c", "user.name=prema1432", "-c", "user.email=prema1432@users.noreply.github.com", "commit", "-m", "Update tags from the desk."]);
-          await run("git", ["push", "origin", branch]);
+          const token = (await run("gh", ["auth", "token", "--user", "prema1432"])).trim();
+          await run("git", ["push", `https://x-access-token:${token}@github.com/prema1432/ai-skills.git`, `HEAD:${branch}`]);
           const commit = (await run("git", ["rev-parse", "HEAD"])).trim();
           await run("git", ["checkout", "main"]);
           res.setHeader("content-type", "application/json");
@@ -81,7 +82,8 @@ function deskPlugin() {
         } catch (error) {
           res.statusCode = 500;
           res.setHeader("content-type", "application/json");
-          res.end(JSON.stringify({ ok: false, error: String(error.message || error) }));
+          const message = String(error.message || error).replace(/x-access-token:[^@\s]+/g, "x-access-token:***");
+          res.end(JSON.stringify({ ok: false, error: message }));
         }
       });
     },
