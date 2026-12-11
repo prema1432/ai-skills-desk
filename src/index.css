@@ -191,7 +191,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .empty { color: #6b7690; }
 
 .add-side { display: flex; flex-direction: column; gap: 8px; }
-.add-side select, .add-side .primary { width: 100%; }
+.add-side select, .add-side .primary, .add-side .search { width: 100%; }
 .side-url { margin: 0; color: #93a0bb; font-size: 11px; word-break: break-all; }
 
 @media (max-width: 800px) {
