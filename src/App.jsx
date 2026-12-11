@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Navigate, Route, Routes, useNavigate, useParams } from "react-router-dom";
 import { tagCatalog } from "./catalog";
 import { ist, sites } from "./sites";
 
@@ -18,10 +19,22 @@ async function readSite(site) {
 }
 
 export default function App() {
-  const [siteId, setSiteId] = useState("");
+  return (
+    <Routes>
+      <Route path="/" element={<Navigate to="/main/home" replace />} />
+      <Route path="/:siteId/:pageSlug" element={<Desk />} />
+      <Route path="*" element={<Navigate to="/main/home" replace />} />
+    </Routes>
+  );
+}
+
+function Desk() {
+  const params = useParams();
+  const navigate = useNavigate();
+  const siteId = sites.some((item) => item.id === params.siteId) ? params.siteId : "main";
   const [commits, setCommits] = useState({ main: "", stage: "" });
   const [pages, setPages] = useState([]);
-  const [pageSlug, setPageSlug] = useState("");
+  const pageSlug = params.pageSlug || "home";
   const [deployedAt, setDeployedAt] = useState("");
   const [tagName, setTagName] = useState("");
   const [status, setStatus] = useState("");
@@ -46,24 +59,23 @@ export default function App() {
     return () => { stop = true; clearInterval(timer); };
   }, [lastCommit]);
 
-  async function openSite(next) {
-    setSiteId(next.id);
-    setPageSlug("");
-    setPages([]);
-    setLastCommit("");
+  useEffect(() => {
+    let stop = false;
     setBusy(true);
     setStatus("");
-    try {
-      const data = await readSite(next);
+    readSite(site).then((data) => {
+      if (stop) return;
       setPages(data.pages);
-      setPageSlug(data.pages[0]?.slug || "");
       setDeployedAt(data.deployedAt);
-    } catch (error) {
-      setStatus(String(error.message || error));
-    } finally {
-      setBusy(false);
-    }
-  }
+      const slug = data.pages.some((item) => item.slug === pageSlug) ? pageSlug : (data.pages[0]?.slug || "home");
+      if (slug !== pageSlug) navigate(`/${siteId}/${slug}`, { replace: true });
+    }).catch((error) => {
+      if (!stop) setStatus(String(error.message || error));
+    }).finally(() => {
+      if (!stop) setBusy(false);
+    });
+    return () => { stop = true; };
+  }, [siteId]);
 
   function updatePage(nextTags) {
     setPages((current) => current.map((item) => (item.slug === page.slug ? { ...item, tags: nextTags } : item)));
@@ -111,7 +123,7 @@ export default function App() {
       <aside className="pages-side">
         <p className="side-label">{site ? `${site.label} pages` : "Pages"}</p>
         {pages.map((item) => (
-          <button key={item.slug} type="button" className={item.slug === pageSlug ? "side on" : "side"} onClick={() => setPageSlug(item.slug)}>
+          <button key={item.slug} type="button" className={item.slug === pageSlug ? "side on" : "side"} onClick={() => navigate(`/${siteId}/${item.slug}`)}>
             <strong>{item.title}</strong>
             <span>{item.path} · {item.tags.length} tags</span>
           </button>
@@ -126,7 +138,7 @@ export default function App() {
         </div>
         <div className="sites">
           {sites.map((item) => (
-            <button key={item.id} type="button" className={item.id === siteId ? "side on" : "side"} onClick={() => openSite(item)}>
+            <button key={item.id} type="button" className={item.id === siteId ? "side on" : "side"} onClick={() => navigate(`/${item.id}/home`)}>
               <strong>{item.label}</strong>
               <span>{commits[item.branch] || "…"}</span>
             </button>
