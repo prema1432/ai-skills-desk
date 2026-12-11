@@ -98,26 +98,21 @@ export default function App() {
 
   return (
     <div className="shell">
-      <aside>
-        <p className="eyebrow">Tag desk</p>
-        <h1>AI Skills</h1>
-        <p className="side-label">Sites</p>
-        {sites.map((item) => (
-          <button key={item.id} type="button" className={item.id === siteId ? "side on" : "side"} onClick={() => openSite(item)}>
-            <strong>{item.label}</strong>
-            <span>{item.url.replace("https://", "")}</span>
-            <span>{commits[item.branch] || "…"}</span>
-          </button>
-        ))}
-        {site && <p className="side-label">Pages</p>}
-        {pages.map((item) => (
-          <button key={item.slug} type="button" className={item.slug === pageSlug ? "side on" : "side"} onClick={() => setPageSlug(item.slug)}>
-            <strong>{item.title}</strong>
-            <span>{item.path} · {item.tags.length} tags</span>
-          </button>
-        ))}
-      </aside>
       <div className="app">
+      <header className="top">
+        <div>
+          <p className="eyebrow">Tag desk</p>
+          <h1>AI Skills</h1>
+        </div>
+        <div className="sites">
+          {sites.map((item) => (
+            <button key={item.id} type="button" className={item.id === siteId ? "side on" : "side"} onClick={() => openSite(item)}>
+              <strong>{item.label}</strong>
+              <span>{commits[item.branch] || "…"}</span>
+            </button>
+          ))}
+        </div>
+      </header>
       {site && (
         <p className="meta">
           {site.label} · last deployment {ist(deployedAt)}
@@ -159,6 +154,16 @@ export default function App() {
       )}
       {status ? <p className="status">{status}</p> : null}
       </div>
+      <aside>
+        <p className="side-label">Pages</p>
+        {pages.map((item) => (
+          <button key={item.slug} type="button" className={item.slug === pageSlug ? "side on" : "side"} onClick={() => setPageSlug(item.slug)}>
+            <strong>{item.title}</strong>
+            <span>{item.path} · {item.tags.length} tags</span>
+          </button>
+        ))}
+        {!pages.length && <p className="side-label">Select a site</p>}
+      </aside>
     </div>
   );
 }
