@@ -24,15 +24,14 @@ export default function App() {
   const [pageSlug, setPageSlug] = useState("");
   const [deployedAt, setDeployedAt] = useState("");
   const [tagName, setTagName] = useState("");
-  const [tagSearch, setTagSearch] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [lastCommit, setLastCommit] = useState("");
   const site = sites.find((item) => item.id === siteId);
   const page = pages.find((item) => item.slug === pageSlug);
   const rows = page?.tags || [];
-  const choices = tagCatalog.filter((tag) => !rows.some((row) => row.name === tag.name) && tag.name.includes(tagSearch.trim().toLowerCase()));
-  const selected = choices.some((tag) => tag.name === tagName) ? tagName : (choices[0]?.name || "");
+  const choices = tagCatalog.filter((tag) => !rows.some((row) => row.name === tag.name));
+  const selected = choices.find((tag) => tag.name === tagName.trim().toLowerCase())?.name || "";
 
   useEffect(() => {
     let stop = false;
@@ -74,8 +73,7 @@ export default function App() {
     const picked = tagCatalog.find((tag) => tag.name === selected);
     if (!picked || rows.some((row) => row.name === picked.name)) return;
     updatePage([...rows, { name: picked.name, url: picked.url }]);
-    const rest = choices.filter((tag) => tag.name !== picked.name);
-    setTagName(rest[0]?.name || "");
+    setTagName("");
   }
 
   function driftTag(name) {
@@ -173,10 +171,10 @@ export default function App() {
         <p className="side-label">Add tag</p>
         {page ? (
           <>
-            <input className="search" placeholder="Search tags" value={tagSearch} onChange={(event) => setTagSearch(event.target.value)} />
-            <select value={selected} onChange={(event) => setTagName(event.target.value)}>
-              {choices.map((tag) => <option key={tag.name} value={tag.name}>{tag.name}</option>)}
-            </select>
+            <input className="search" list="tag-names" placeholder="Search tags" value={tagName} onChange={(event) => setTagName(event.target.value)} />
+            <datalist id="tag-names">
+              {choices.map((tag) => <option key={tag.name} value={tag.name} />)}
+            </datalist>
             <p className="side-url">{tagCatalog.find((tag) => tag.name === selected)?.url || "Every tag on this page is already added."}</p>
             <button type="button" className="primary" onClick={addTag} disabled={!selected}>Add tag</button>
           </>
