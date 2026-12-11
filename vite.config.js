@@ -45,9 +45,10 @@ function deskPlugin() {
     configureServer(server) {
       server.middlewares.use("/api/status", async (req, res) => {
         try {
-          const main = (await run("git", ["rev-parse", "--short", "origin/main"])).trim();
-          const stage = (await run("git", ["rev-parse", "--short", "origin/stage"])).trim();
+          const main = (await run("gh", ["api", "repos/prema1432/ai-skills/commits/main", "--jq", ".sha"])).trim().slice(0, 7);
+          const stage = (await run("gh", ["api", "repos/prema1432/ai-skills/commits/stage", "--jq", ".sha"])).trim().slice(0, 7);
           res.setHeader("content-type", "application/json");
+          res.setHeader("cache-control", "no-store");
           res.end(JSON.stringify({ main, stage }));
         } catch (error) {
           res.statusCode = 500;

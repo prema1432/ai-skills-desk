@@ -35,7 +35,16 @@ export default function App() {
   const selected = choices.some((tag) => tag.name === tagName) ? tagName : (choices[0]?.name || "");
 
   useEffect(() => {
-    fetch("/api/status").then((response) => response.json()).then(setCommits).catch(() => {});
+    let stop = false;
+    async function refresh() {
+      try {
+        const data = await fetch("/api/status", { cache: "no-store" }).then((response) => response.json());
+        if (!stop && data.main && data.stage) setCommits(data);
+      } catch { /* keep the last ids */ }
+    }
+    refresh();
+    const timer = setInterval(refresh, 15000);
+    return () => { stop = true; clearInterval(timer); };
   }, [lastCommit]);
 
   async function openSite(next) {
