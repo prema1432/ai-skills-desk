@@ -44,7 +44,9 @@ function Desk() {
   const page = pages.find((item) => item.slug === pageSlug);
   const rows = page?.tags || [];
   const choices = tagCatalog.filter((tag) => !rows.some((row) => row.name === tag.name));
-  const selected = choices.find((tag) => tag.name === tagName.trim().toLowerCase())?.name || "";
+  const query = tagName.trim().toLowerCase();
+  const matches = choices.filter((tag) => tag.name.includes(query));
+  const selected = choices.find((tag) => tag.name === query)?.name || "";
 
   useEffect(() => {
     let stop = false;
@@ -209,11 +211,20 @@ function Desk() {
         <p className="side-label">Add tag</p>
         {page ? (
           <>
-            <input className="search" list="tag-names" placeholder="Search tags" value={tagName} onChange={(event) => setTagName(event.target.value)} />
-            <datalist id="tag-names">
-              {choices.map((tag) => <option key={tag.name} value={tag.name} />)}
-            </datalist>
-            <p className="side-url">{tagCatalog.find((tag) => tag.name === selected)?.url || "Every tag on this page is already added."}</p>
+            <div className="picker">
+              <input className="search" placeholder="Search a tag" value={tagName} onChange={(event) => setTagName(event.target.value)} />
+              <ul className="menu">
+                {matches.map((tag) => (
+                  <li key={tag.name}>
+                    <button type="button" className={tag.name === selected ? "hit on" : "hit"} onClick={() => setTagName(tag.name)}>
+                      <strong>{tag.name}</strong>
+                      <span>{tag.url}</span>
+                    </button>
+                  </li>
+                ))}
+                {!matches.length && <li className="none">{choices.length ? "No matching tag" : "Nothing left to add"}</li>}
+              </ul>
+            </div>
             <button type="button" className="primary" onClick={addTag} disabled={!selected}>Add tag</button>
           </>
         ) : <p className="side-url">Select a page first.</p>}
