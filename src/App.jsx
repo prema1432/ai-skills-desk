@@ -157,16 +157,18 @@ export default function App() {
           </button>
         ))}
         {!pages.length && <p className="side-label">Select a site</p>}
-        {page && (
-          <div className="side-add">
-            <p className="side-label">Add tag</p>
+      </aside>
+      <aside className="add-side">
+        <p className="side-label">Add tag</p>
+        {page ? (
+          <>
             <select value={selected} onChange={(event) => setTagName(event.target.value)}>
               {choices.map((tag) => <option key={tag.name} value={tag.name}>{tag.name}</option>)}
             </select>
-            <p className="side-url">{tagCatalog.find((tag) => tag.name === selected)?.url}</p>
+            <p className="side-url">{tagCatalog.find((tag) => tag.name === selected)?.url || "Every tag on this page is already added."}</p>
             <button type="button" className="primary" onClick={addTag} disabled={!selected}>Add tag</button>
-          </div>
-        )}
+          </>
+        ) : <p className="side-url">Select a page first.</p>}
       </aside>
     </div>
   );
