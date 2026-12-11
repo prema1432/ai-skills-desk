@@ -41,6 +41,7 @@ export default function App() {
     setSiteId(next.id);
     setPageSlug("");
     setPages([]);
+    setLastCommit("");
     setBusy(true);
     setStatus("");
     try {
@@ -115,8 +116,8 @@ export default function App() {
       </header>
       {site && (
         <p className="meta">
-          {site.label} · last deployment {ist(deployedAt)}
-          {lastCommit ? ` · desk commit ${lastCommit.slice(0, 7)}` : ""}
+          {site.label} only · commit {commits[site.branch] || "…"} · last deployment {ist(deployedAt)}
+          {lastCommit ? ` · deployed ${lastCommit.slice(0, 7)}` : ""}
         </p>
       )}
       {!page && <section className="empty">Select a site, then a page.</section>}
@@ -141,21 +142,14 @@ export default function App() {
             </tbody>
           </table>
           <div className="add">
-            <select value={selected} onChange={(event) => setTagName(event.target.value)}>
-              {choices.map((tag) => <option key={tag.name} value={tag.name}>{tag.name}</option>)}
-            </select>
-            <button type="button" className="primary" onClick={addTag} disabled={!selected}>Add tag</button>
-          </div>
-          <div className="add">
-            <button type="button" className="deploy" disabled={busy} onClick={() => deploy("main")}>Deploy main</button>
-            <button type="button" className="deploy" disabled={busy} onClick={() => deploy("stage")}>Deploy stage</button>
+            <button type="button" className="deploy" disabled={busy || !site} onClick={() => deploy(site.branch)}>Deploy {site.label}</button>
           </div>
         </section>
       )}
       {status ? <p className="status">{status}</p> : null}
       </div>
       <aside>
-        <p className="side-label">Pages</p>
+        <p className="side-label">{site ? `${site.label} pages` : "Pages"}</p>
         {pages.map((item) => (
           <button key={item.slug} type="button" className={item.slug === pageSlug ? "side on" : "side"} onClick={() => setPageSlug(item.slug)}>
             <strong>{item.title}</strong>
@@ -163,6 +157,16 @@ export default function App() {
           </button>
         ))}
         {!pages.length && <p className="side-label">Select a site</p>}
+        {page && (
+          <div className="side-add">
+            <p className="side-label">Add tag</p>
+            <select value={selected} onChange={(event) => setTagName(event.target.value)}>
+              {choices.map((tag) => <option key={tag.name} value={tag.name}>{tag.name}</option>)}
+            </select>
+            <p className="side-url">{tagCatalog.find((tag) => tag.name === selected)?.url}</p>
+            <button type="button" className="primary" onClick={addTag} disabled={!selected}>Add tag</button>
+          </div>
+        )}
       </aside>
     </div>
   );
