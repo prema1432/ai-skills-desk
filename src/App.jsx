@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { tagCatalog } from "./catalog";
 import { ist, sites } from "./sites";
-
-const emptyTag = { name: "", url: "" };
 
 async function readSite(site) {
   const html = await fetch(site.url).then((response) => response.text());
@@ -19,23 +18,34 @@ async function readSite(site) {
 }
 
 export default function App() {
-  const [siteId, setSiteId] = useState(sites[0].id);
+  const [siteId, setSiteId] = useState("");
+  const [commits, setCommits] = useState({ main: "", stage: "" });
   const [pages, setPages] = useState([]);
-  const [pageSlug, setPageSlug] = useState("home");
+  const [pageSlug, setPageSlug] = useState("");
   const [deployedAt, setDeployedAt] = useState("");
-  const [draft, setDraft] = useState(emptyTag);
+  const [tagName, setTagName] = useState(tagCatalog[0].name);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [lastCommit, setLastCommit] = useState("");
   const site = sites.find((item) => item.id === siteId);
+  const page = pages.find((item) => item.slug === pageSlug);
+  const rows = page?.tags || [];
+  const choices = tagCatalog.filter((tag) => !rows.some((row) => row.name === tag.name));
 
-  async function load(next = site) {
+  useEffect(() => {
+    fetch("/api/status").then((response) => response.json()).then(setCommits).catch(() => {});
+  }, [lastCommit]);
+
+  async function openSite(next) {
+    setSiteId(next.id);
+    setPageSlug("");
+    setPages([]);
     setBusy(true);
     setStatus("");
     try {
       const data = await readSite(next);
       setPages(data.pages);
       setDeployedAt(data.deployedAt);
-      setPageSlug(data.pages[0]?.slug || "home");
     } catch (error) {
       setStatus(String(error.message || error));
     } finally {
@@ -43,48 +53,37 @@ export default function App() {
     }
   }
 
-  useEffect(() => { load(site); }, [siteId]);
-
-  const page = pages.find((item) => item.slug === pageSlug) || pages[0];
-  const rows = page?.tags || [];
-  const tagCount = useMemo(() => pages.reduce((sum, item) => sum + item.tags.length, 0), [pages]);
-
   function updatePage(nextTags) {
     setPages((current) => current.map((item) => (item.slug === page.slug ? { ...item, tags: nextTags } : item)));
   }
 
   function addTag() {
-    if (!draft.name || !draft.url) return;
-    updatePage([...rows, { name: draft.name.trim(), url: draft.url.trim() }]);
-    setDraft(emptyTag);
-  }
-
-  function dropTag(name) {
-    updatePage(rows.filter((tag) => tag.name !== name));
+    const picked = tagCatalog.find((tag) => tag.name === tagName);
+    if (!picked || rows.some((row) => row.name === picked.name)) return;
+    updatePage([...rows, { name: picked.name, url: picked.url }]);
   }
 
   function driftTag(name) {
-    const tag = rows.find((item) => item.name === name);
-    const url = new URL(tag.url);
-    const key = url.searchParams.keys().next().value || "event";
-    const next = window.prompt(`New value for ${key} on ${name}`, url.searchParams.get(key) || "");
-    if (next == null || next === url.searchParams.get(key)) return;
-    url.searchParams.set(key, next);
-    updatePage(rows.map((item) => (item.name === name ? { ...item, url: url.toString() } : item)));
+    const known = tagCatalog.find((tag) => tag.name === name);
+    const current = rows.find((tag) => tag.name === name);
+    if (!known?.driftUrl || !current) return;
+    const url = current.url === known.driftUrl ? known.url : known.driftUrl;
+    updatePage(rows.map((tag) => (tag.name === name ? { ...tag, url } : tag)));
   }
 
-  async function deploy() {
+  async function deploy(branch) {
     setBusy(true);
-    setStatus("Deploying…");
+    setStatus(`Deploying ${branch}…`);
     try {
       const response = await fetch("/api/deploy", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ branch: site.branch, pages }),
+        body: JSON.stringify({ branch, pages }),
       });
       const data = await response.json();
       if (!response.ok || !data.ok) throw new Error(data.error || "Deploy failed");
-      setStatus(`Pushed ${site.branch}. Vercel will redeploy ${site.url}.`);
+      setLastCommit(data.commit);
+      setStatus(`Deployed ${branch} at ${data.commit.slice(0, 7)}.`);
     } catch (error) {
       setStatus(String(error.message || error));
     } finally {
@@ -96,29 +95,37 @@ export default function App() {
     <div className="app">
       <header>
         <h1>AI Skills desk</h1>
-        <label>
-          Site
-          <select value={siteId} onChange={(event) => setSiteId(event.target.value)}>
-            {sites.map((item) => (
-              <option key={item.id} value={item.id}>{item.label} · {item.url.replace("https://", "")}</option>
-            ))}
-          </select>
-        </label>
-        <p>Last deployment {ist(deployedAt)}</p>
-        <p>{pages.length} pages · {tagCount} tag rows</p>
+        <p>main {commits.main || "…"} · stage {commits.stage || "…"}</p>
       </header>
-      <div className="layout">
-        <ul className="pages">
+      <div className="cards">
+        {sites.map((item) => (
+          <button key={item.id} type="button" className={item.id === siteId ? "card on" : "card"} onClick={() => openSite(item)}>
+            <strong>{item.label}</strong>
+            <span>{item.url.replace("https://", "")}</span>
+            <span>Commit {commits[item.branch] || "…"}</span>
+          </button>
+        ))}
+      </div>
+      {site && (
+        <p className="meta">
+          {site.label} · last deployment {ist(deployedAt)}
+          {lastCommit ? ` · desk commit ${lastCommit.slice(0, 7)}` : ""}
+        </p>
+      )}
+      {site && (
+        <div className="cards pages">
           {pages.map((item) => (
-            <li key={item.slug}>
-              <button type="button" className={item.slug === page?.slug ? "on" : ""} onClick={() => setPageSlug(item.slug)}>
-                {item.path} <span>{item.tags.length}</span>
-              </button>
-            </li>
+            <button key={item.slug} type="button" className={item.slug === pageSlug ? "card on" : "card"} onClick={() => setPageSlug(item.slug)}>
+              <strong>{item.title}</strong>
+              <span>{item.path}</span>
+              <span>{item.tags.length} tags</span>
+            </button>
           ))}
-        </ul>
+        </div>
+      )}
+      {page && (
         <section>
-          <h2>{page?.title} <code>{page?.path}</code></h2>
+          <h2>{page.title}</h2>
           <table>
             <thead>
               <tr><th>Tag</th><th>URL and variables</th><th></th></tr>
@@ -129,22 +136,26 @@ export default function App() {
                   <td>{tag.name}</td>
                   <td><code>{tag.url}</code></td>
                   <td>
-                    <button type="button" onClick={() => driftTag(tag.name)}>Drift</button>
-                    <button type="button" onClick={() => dropTag(tag.name)}>Drop</button>
+                    <button type="button" onClick={() => driftTag(tag.name)} disabled={tag.name !== "criteo"}>Drift</button>
+                    <button type="button" onClick={() => updatePage(rows.filter((row) => row.name !== tag.name))}>Drop</button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
           <div className="add">
-            <input placeholder="Tag name" value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
-            <input placeholder="https://vendor.example/collect?id=1" value={draft.url} onChange={(event) => setDraft({ ...draft, url: event.target.value })} />
-            <button type="button" onClick={addTag}>Add tag</button>
+            <select value={tagName} onChange={(event) => setTagName(event.target.value)}>
+              {choices.map((tag) => <option key={tag.name} value={tag.name}>{tag.name}</option>)}
+            </select>
+            <button type="button" onClick={addTag} disabled={!choices.length}>Add tag</button>
           </div>
-          <button type="button" className="deploy" disabled={busy} onClick={deploy}>Deploy {site.label}</button>
-          {status ? <p className="status">{status}</p> : null}
+          <div className="add">
+            <button type="button" className="deploy" disabled={busy} onClick={() => deploy("main")}>Deploy main</button>
+            <button type="button" className="deploy" disabled={busy} onClick={() => deploy("stage")}>Deploy stage</button>
+          </div>
         </section>
-      </div>
+      )}
+      {status ? <p className="status">{status}</p> : null}
     </div>
   );
 }

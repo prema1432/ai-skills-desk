@@ -5,7 +5,11 @@ header { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: end; }
 h1 { margin: 0; font-size: 1.6rem; }
 label { display: grid; gap: 4px; font-size: 13px; }
 select, input, button { font: inherit; padding: 8px; }
-.layout { display: grid; grid-template-columns: 220px 1fr; gap: 20px; margin-top: 20px; }
+.cards { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.card { width: 260px; display: grid; gap: 4px; text-align: left; background: #fff; }
+.card.on { background: #1c1915; color: #fff; }
+.meta { color: #6d645b; }
+.pages { margin-bottom: 16px; }
 .pages { list-style: none; padding: 0; margin: 0; }
 .pages button, button { background: #fff; border: 1px solid #ddd4c8; cursor: pointer; }
 .pages button { width: 100%; display: flex; justify-content: space-between; margin-bottom: 6px; }

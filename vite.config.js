@@ -43,6 +43,17 @@ function deskPlugin() {
   return {
     name: "desk-deploy",
     configureServer(server) {
+      server.middlewares.use("/api/status", async (req, res) => {
+        try {
+          const main = (await run("git", ["rev-parse", "--short", "origin/main"])).trim();
+          const stage = (await run("git", ["rev-parse", "--short", "origin/stage"])).trim();
+          res.setHeader("content-type", "application/json");
+          res.end(JSON.stringify({ main, stage }));
+        } catch (error) {
+          res.statusCode = 500;
+          res.end(JSON.stringify({ error: String(error.message || error) }));
+        }
+      });
       server.middlewares.use("/api/deploy", async (req, res) => {
         if (req.method !== "POST") {
           res.statusCode = 405;
@@ -63,9 +74,10 @@ function deskPlugin() {
           await run("git", ["add", "public/config.json", "public/sitemap.xml", "public/robots.txt"]);
           await run("git", ["-c", "user.name=prema1432", "-c", "user.email=prema1432@users.noreply.github.com", "commit", "-m", "Update tags from the desk."]);
           await run("git", ["push", "origin", branch]);
+          const commit = (await run("git", ["rev-parse", "HEAD"])).trim();
           await run("git", ["checkout", "main"]);
           res.setHeader("content-type", "application/json");
-          res.end(JSON.stringify({ ok: true, branch }));
+          res.end(JSON.stringify({ ok: true, branch, commit }));
         } catch (error) {
           res.statusCode = 500;
           res.setHeader("content-type", "application/json");
