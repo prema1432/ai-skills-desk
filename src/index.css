@@ -1,0 +1,20 @@
+:root { color: #1c1915; background: #f6f3ee; font-family: ui-sans-serif, system-ui, sans-serif; }
+body { margin: 0; }
+.app { padding: 24px; }
+header { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: end; }
+h1 { margin: 0; font-size: 1.6rem; }
+label { display: grid; gap: 4px; font-size: 13px; }
+select, input, button { font: inherit; padding: 8px; }
+.layout { display: grid; grid-template-columns: 220px 1fr; gap: 20px; margin-top: 20px; }
+.pages { list-style: none; padding: 0; margin: 0; }
+.pages button, button { background: #fff; border: 1px solid #ddd4c8; cursor: pointer; }
+.pages button { width: 100%; display: flex; justify-content: space-between; margin-bottom: 6px; }
+.pages button.on { background: #1c1915; color: #fff; }
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { text-align: left; border-bottom: 1px solid #eee; padding: 8px; vertical-align: top; font-size: 14px; }
+code { word-break: break-all; }
+.add { display: flex; gap: 8px; margin: 12px 0; }
+.add input { flex: 1; }
+.deploy { background: #8a3d12; color: #fff; border: 0; }
+.status { white-space: pre-wrap; }
+@media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
