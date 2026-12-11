@@ -23,7 +23,7 @@ export default function App() {
   const [pages, setPages] = useState([]);
   const [pageSlug, setPageSlug] = useState("");
   const [deployedAt, setDeployedAt] = useState("");
-  const [tagName, setTagName] = useState(tagCatalog[0].name);
+  const [tagName, setTagName] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [lastCommit, setLastCommit] = useState("");
@@ -31,6 +31,7 @@ export default function App() {
   const page = pages.find((item) => item.slug === pageSlug);
   const rows = page?.tags || [];
   const choices = tagCatalog.filter((tag) => !rows.some((row) => row.name === tag.name));
+  const selected = choices.some((tag) => tag.name === tagName) ? tagName : (choices[0]?.name || "");
 
   useEffect(() => {
     fetch("/api/status").then((response) => response.json()).then(setCommits).catch(() => {});
@@ -58,17 +59,21 @@ export default function App() {
   }
 
   function addTag() {
-    const picked = tagCatalog.find((tag) => tag.name === tagName);
+    const picked = tagCatalog.find((tag) => tag.name === selected);
     if (!picked || rows.some((row) => row.name === picked.name)) return;
     updatePage([...rows, { name: picked.name, url: picked.url }]);
+    const rest = choices.filter((tag) => tag.name !== picked.name);
+    setTagName(rest[0]?.name || "");
   }
 
   function driftTag(name) {
-    const known = tagCatalog.find((tag) => tag.name === name);
     const current = rows.find((tag) => tag.name === name);
-    if (!known?.driftUrl || !current) return;
-    const url = current.url === known.driftUrl ? known.url : known.driftUrl;
-    updatePage(rows.map((tag) => (tag.name === name ? { ...tag, url } : tag)));
+    if (!current) return;
+    const url = new URL(current.url);
+    const key = [...url.searchParams.keys()][0] || "event";
+    const now = url.searchParams.get(key);
+    url.searchParams.set(key, now === "viewPage" ? "purchase" : "viewPage");
+    updatePage(rows.map((tag) => (tag.name === name ? { ...tag, url: url.toString() } : tag)));
   }
 
   async function deploy(branch) {
@@ -136,7 +141,7 @@ export default function App() {
                   <td>{tag.name}</td>
                   <td><code>{tag.url}</code></td>
                   <td>
-                    <button type="button" onClick={() => driftTag(tag.name)} disabled={tag.name !== "criteo"}>Drift</button>
+                    <button type="button" onClick={() => driftTag(tag.name)}>Drift</button>
                     <button type="button" onClick={() => updatePage(rows.filter((row) => row.name !== tag.name))}>Drop</button>
                   </td>
                 </tr>
@@ -144,10 +149,10 @@ export default function App() {
             </tbody>
           </table>
           <div className="add">
-            <select value={tagName} onChange={(event) => setTagName(event.target.value)}>
+            <select value={selected} onChange={(event) => setTagName(event.target.value)}>
               {choices.map((tag) => <option key={tag.name} value={tag.name}>{tag.name}</option>)}
             </select>
-            <button type="button" onClick={addTag} disabled={!choices.length}>Add tag</button>
+            <button type="button" onClick={addTag} disabled={!selected}>Add tag</button>
           </div>
           <div className="add">
             <button type="button" className="deploy" disabled={busy} onClick={() => deploy("main")}>Deploy main</button>
