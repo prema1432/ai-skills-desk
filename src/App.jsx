@@ -48,6 +48,7 @@ export default function App() {
     try {
       const data = await readSite(next);
       setPages(data.pages);
+      setPageSlug(data.pages[0]?.slug || "");
       setDeployedAt(data.deployedAt);
     } catch (error) {
       setStatus(String(error.message || error));
@@ -100,6 +101,16 @@ export default function App() {
 
   return (
     <div className="shell">
+      <aside className="pages-side">
+        <p className="side-label">{site ? `${site.label} pages` : "Pages"}</p>
+        {pages.map((item) => (
+          <button key={item.slug} type="button" className={item.slug === pageSlug ? "side on" : "side"} onClick={() => setPageSlug(item.slug)}>
+            <strong>{item.title}</strong>
+            <span>{item.path} · {item.tags.length} tags</span>
+          </button>
+        ))}
+        {!pages.length && <p className="side-label">Select a site</p>}
+      </aside>
       <div className="app">
       <header className="top">
         <div>
@@ -149,16 +160,6 @@ export default function App() {
       )}
       {status ? <p className="status">{status}</p> : null}
       </div>
-      <aside>
-        <p className="side-label">{site ? `${site.label} pages` : "Pages"}</p>
-        {pages.map((item) => (
-          <button key={item.slug} type="button" className={item.slug === pageSlug ? "side on" : "side"} onClick={() => setPageSlug(item.slug)}>
-            <strong>{item.title}</strong>
-            <span>{item.path} · {item.tags.length} tags</span>
-          </button>
-        ))}
-        {!pages.length && <p className="side-label">Select a site</p>}
-      </aside>
       <aside className="add-side">
         <p className="side-label">Add tag</p>
         {page ? (
